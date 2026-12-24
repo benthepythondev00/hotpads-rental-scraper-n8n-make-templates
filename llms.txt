@@ -1,0 +1,12 @@
+# Hotpads Rental Scraper n8n & Make Workflow Templates
+
+> Three ready-to-import n8n workflows and three Make.com scenario blueprints for Hotpads Rental Scraper on RapidAPI, plus curl, Node.js, and Python quickstarts and a verified HTTP 201 live sample response.
+
+## Core Resources
+- [README](https://github.com/benthepythondev00/hotpads-rental-scraper-n8n-make-templates/blob/main/README.md): Import steps for n8n and Make.com, code quickstarts, live sample output, and RapidAPI pricing.
+- [HotPads Newest Listings Watch (n8n)](https://github.com/benthepythondev00/hotpads-rental-scraper-n8n-make-templates/blob/main/workflows/n8n/hotpads-newest-listings-watch.json): Scheduled `sortBy: "newest"` monitor sorted by `listed_at`.
+- [HotPads Rental Lead Scorer (n8n)](https://github.com/benthepythondev00/hotpads-rental-scraper-n8n-make-templates/blob/main/workflows/n8n/hotpads-rental-lead-scorer.json): Filter and rank rentals by `lead_score` and `units_available`.
+- [HotPads Pet-Friendly & Detail Enricher (n8n)](https://github.com/benthepythondev00/hotpads-rental-scraper-n8n-make-templates/blob/main/workflows/n8n/hotpads-pet-friendly-detail-enricher.json): Pet-friendly scan with `includeDetails: true` (`pet_policy`, `schools`, `available_date`) and median rent benchmark.
+- [Live Sample Response](https://github.com/benthepythondev00/hotpads-rental-scraper-n8n-make-templates/blob/main/examples/live-sample-response.json): Verified HTTP 201 response (5 Austin, TX apartments, 39 fields each).
+- [RapidAPI Listing](https://rapidapi.com/benthepythondev0/api/hotpads-rental-scraper): Free BASIC plan (10 requests/mo) and paid tiers.
+- [Companion MCP Server](https://github.com/benthepythondev00/hotpads-rental-scraper-mcp): MIT-licensed Node.js and Python MCP stdio server.

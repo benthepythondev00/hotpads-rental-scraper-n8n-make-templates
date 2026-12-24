@@ -1,0 +1,172 @@
+{
+  "name": "HotPads Pet-Friendly & Detail Enricher (RapidAPI)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "node-schedule-trigger",
+      "name": "Every 24 Hours Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-location",
+              "name": "location",
+              "value": "austin-tx",
+              "type": "string"
+            },
+            {
+              "id": "assign-property-type",
+              "name": "propertyType",
+              "value": "apartments-for-rent",
+              "type": "string"
+            },
+            {
+              "id": "assign-pets",
+              "name": "petsAllowed",
+              "value": "dogs,cats",
+              "type": "string"
+            },
+            {
+              "id": "assign-max-listings",
+              "name": "maxListings",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "assign-include-details",
+              "name": "includeDetails",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-set-filters",
+      "name": "Set Search Filters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://hotpads-rental-scraper.p.rapidapi.com/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "x-rapidapi-host",
+              "value": "hotpads-rental-scraper.p.rapidapi.com"
+            },
+            {
+              "name": "x-rapidapi-key",
+              "value": "={{ $env.RAPIDAPI_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ mode: 'search', location: $json.location, propertyType: $json.propertyType, petsAllowed: $json.petsAllowed, sortBy: 'newest', maxListings: $json.maxListings, includeDetails: $json.includeDetails, includePhotos: true }) }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "id": "node-rapidapi-call",
+      "name": "Fetch HotPads Rentals",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.all().flatMap((item) => (Array.isArray(item.json) ? item.json : [item.json]));\nconst valid = raw.filter((row) => row && row.listing_id);\nconst prices = valid.map((r) => Number(r.price_min)).filter((n) => Number.isFinite(n) && n > 0).sort((a, b) => a - b);\nconst medianRent = prices.length ? prices[Math.floor(prices.length / 2)] : null;\nreturn valid.map((row) => ({\n  json: {\n    listing_id: row.listing_id,\n    name: row.name || '',\n    address: row.address || '',\n    zipcode: row.zipcode || '',\n    price_min: row.price_min ?? null,\n    city_median_min_rent: medianRent,\n    below_median: medianRent !== null && Number(row.price_min ?? 0) > 0 ? Number(row.price_min) <= medianRent : false,\n    available_date: row.available_date || '',\n    pet_policy: row.pet_policy ?? null,\n    schools_count: Array.isArray(row.schools) ? row.schools.length : 0,\n    phone: row.phone || '',\n    lead_score: row.lead_score ?? 0,\n    url: row.url || ''\n  }\n}));"
+      },
+      "id": "node-process-rows",
+      "name": "Compute City Comps Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Every 24 Hours Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Search Filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Search Filters": {
+      "main": [
+        [
+          {
+            "node": "Fetch HotPads Rentals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch HotPads Rentals": {
+      "main": [
+        [
+          {
+            "node": "Compute City Comps Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [
+    {
+      "name": "hotpads"
+    },
+    {
+      "name": "real-estate"
+    },
+    {
+      "name": "rapidapi"
+    }
+  ]
+}

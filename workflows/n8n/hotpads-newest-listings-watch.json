@@ -1,0 +1,184 @@
+{
+  "name": "HotPads Newest Listings Watch (RapidAPI)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "node-schedule-trigger",
+      "name": "Every 6 Hours Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-location",
+              "name": "location",
+              "value": "austin-tx",
+              "type": "string"
+            },
+            {
+              "id": "assign-property-type",
+              "name": "propertyType",
+              "value": "apartments-for-rent",
+              "type": "string"
+            },
+            {
+              "id": "assign-min-beds",
+              "name": "minBeds",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "assign-min-price",
+              "name": "minPrice",
+              "value": 1400,
+              "type": "number"
+            },
+            {
+              "id": "assign-max-price",
+              "name": "maxPrice",
+              "value": 3200,
+              "type": "number"
+            },
+            {
+              "id": "assign-max-listings",
+              "name": "maxListings",
+              "value": 20,
+              "type": "number"
+            },
+            {
+              "id": "assign-sort-by",
+              "name": "sortBy",
+              "value": "newest",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-set-filters",
+      "name": "Set Search Filters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://hotpads-rental-scraper.p.rapidapi.com/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "x-rapidapi-host",
+              "value": "hotpads-rental-scraper.p.rapidapi.com"
+            },
+            {
+              "name": "x-rapidapi-key",
+              "value": "={{ $env.RAPIDAPI_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ mode: 'search', location: $json.location, propertyType: $json.propertyType, minBeds: $json.minBeds, minPrice: $json.minPrice, maxPrice: $json.maxPrice, sortBy: $json.sortBy, maxListings: $json.maxListings, includePhotos: true }) }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "id": "node-rapidapi-call",
+      "name": "Fetch HotPads Rentals",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.all().flatMap((item) => (Array.isArray(item.json) ? item.json : [item.json]));\nreturn raw\n  .filter((row) => row && row.listing_id)\n  .sort((a, b) => String(b.listed_at || '').localeCompare(String(a.listed_at || '')))\n  .map((row) => ({\n    json: {\n      listed_at: row.listed_at || '',\n      listing_id: row.listing_id,\n      name: row.name || '',\n      address: row.address || '',\n      city: row.city || '',\n      state: row.state || '',\n      zipcode: row.zipcode || '',\n      price_min: row.price_min ?? null,\n      price_max: row.price_max ?? null,\n      beds_min: row.beds_min ?? null,\n      beds_max: row.beds_max ?? null,\n      units_available: row.units_available ?? 0,\n      is_verified: Boolean(row.is_verified),\n      phone: row.phone || '',\n      lead_score: row.lead_score ?? 0,\n      url: row.url || ''\n    }\n  }));"
+      },
+      "id": "node-process-rows",
+      "name": "Sort Newest Listings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Every 6 Hours Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Search Filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Search Filters": {
+      "main": [
+        [
+          {
+            "node": "Fetch HotPads Rentals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch HotPads Rentals": {
+      "main": [
+        [
+          {
+            "node": "Sort Newest Listings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [
+    {
+      "name": "hotpads"
+    },
+    {
+      "name": "real-estate"
+    },
+    {
+      "name": "rapidapi"
+    }
+  ]
+}
